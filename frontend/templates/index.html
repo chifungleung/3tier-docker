@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+
+{% block extra_style %}
+.page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; }
+.page-header h1 { font-size: 1.5rem; font-weight: 700; }
+.btn { display: inline-block; padding: 0.5rem 1.1rem; border-radius: 6px; font-size: 0.875rem; font-weight: 600; text-decoration: none; border: none; cursor: pointer; transition: opacity 0.15s; }
+.btn:hover { opacity: 0.85; }
+.btn-primary { background: #0f3460; color: #fff; }
+.btn-sm { padding: 0.3rem 0.7rem; font-size: 0.8rem; }
+.btn-edit { background: #e8f4fd; color: #0f3460; }
+.btn-danger { background: #fdecea; color: #b71c1c; }
+.filter-bar { display: flex; gap: 0.5rem; margin-bottom: 1.25rem; flex-wrap: wrap; }
+.filter-btn { padding: 0.35rem 0.9rem; border-radius: 20px; font-size: 0.82rem; font-weight: 600; border: 2px solid transparent; cursor: pointer; text-decoration: none; background: #fff; color: #555; border-color: #ddd; }
+.filter-btn.active { border-color: #0f3460; color: #0f3460; background: #e8f0fe; }
+.task-grid { display: grid; gap: 1rem; }
+.task-card { background: #fff; border-radius: 10px; padding: 1.1rem 1.25rem; box-shadow: 0 1px 4px rgba(0,0,0,0.08); display: flex; flex-direction: column; gap: 0.5rem; }
+.task-card-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+.task-title { font-size: 1rem; font-weight: 600; }
+.task-desc { font-size: 0.875rem; color: #555; line-height: 1.5; }
+.task-meta { font-size: 0.75rem; color: #999; }
+.task-actions { display: flex; gap: 0.5rem; align-items: center; flex-shrink: 0; }
+.status-badge { display: inline-block; padding: 0.2rem 0.65rem; border-radius: 12px; font-size: 0.75rem; font-weight: 600; }
+.status-pending     { background: #fff3cd; color: #856404; }
+.status-in_progress { background: #cce5ff; color: #004085; }
+.status-done        { background: #d4edda; color: #155724; }
+.status-select { font-size: 0.78rem; border: 1px solid #ccc; border-radius: 4px; padding: 0.2rem 0.4rem; background: #f9f9f9; }
+.empty-state { text-align: center; padding: 3rem 1rem; color: #999; }
+.empty-state p { font-size: 1rem; margin-bottom: 1rem; }
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>Tasks</h1>
+  <a href="/tasks/new" class="btn btn-primary">+ New Task</a>
+</div>
+
+<div class="filter-bar">
+  <a href="/" class="filter-btn {% if not status_filter %}active{% endif %}">All</a>
+  {% for key, label in status_labels.items() %}
+    <a href="/?status={{ key }}" class="filter-btn {% if status_filter == key %}active{% endif %}">{{ label }}</a>
+  {% endfor %}
+</div>
+
+{% if tasks %}
+  <div class="task-grid">
+    {% for task in tasks %}
+    <div class="task-card">
+      <div class="task-card-header">
+        <div>
+          <div class="task-title">{{ task.title }}</div>
+          {% if task.description %}
+            <div class="task-desc">{{ task.description }}</div>
+          {% endif %}
+        </div>
+        <div class="task-actions">
+          <form method="POST" action="/tasks/{{ task.id }}/status" style="display:inline">
+            <select name="status" class="status-select" onchange="this.form.submit()">
+              {% for key, label in status_labels.items() %}
+                <option value="{{ key }}" {% if task.status == key %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </form>
+          <a href="/tasks/{{ task.id }}/edit" class="btn btn-sm btn-edit">Edit</a>
+          <form method="POST" action="/tasks/{{ task.id }}/delete" style="display:inline"
+                onsubmit="return confirm('Delete this task?')">
+            <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+          </form>
+        </div>
+      </div>
+      <div>
+        <span class="status-badge status-{{ task.status }}">{{ status_labels.get(task.status, task.status) }}</span>
+        <span class="task-meta" style="margin-left:0.5rem">
+          Created {{ task.created_at[:10] if task.created_at else '' }}
+        </span>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="empty-state">
+    <p>No tasks found.</p>
+    <a href="/tasks/new" class="btn btn-primary">Create your first task</a>
+  </div>
+{% endif %}
+{% endblock %}
